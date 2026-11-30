@@ -12,6 +12,7 @@ import (
 	"github.com/femas66/auth-service/internal/config"
 	"github.com/femas66/auth-service/internal/delivery/messaging"
 	"github.com/femas66/mini-ecommerce/pkg/logger"
+	"github.com/femas66/mini-ecommerce/pkg/metrics"
 	"github.com/sirupsen/logrus"
 )
 
@@ -26,6 +27,7 @@ func main() {
 	log.Info("starting worker service")
 
 	ctx, cancel := context.WithCancel(context.Background())
+	metrics.StartWorkerServer(ctx, ":9100", log)
 
 	var wg sync.WaitGroup
 	wg.Add(1)

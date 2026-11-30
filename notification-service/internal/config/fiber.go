@@ -3,6 +3,7 @@ package config
 import (
 	"time"
 
+	"github.com/femas66/mini-ecommerce/pkg/metrics"
 	"github.com/femas66/mini-ecommerce/pkg/response"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -23,6 +24,7 @@ func NewFiberApp(cfg HTTPConfig, log *logrus.Logger) *fiber.App {
 
 	app.Use(recover.New())
 	app.Use(cors.New())
+	app.Use(metrics.Middleware("notification-service"))
 	app.Use(requestLogger(log))
 
 	return app

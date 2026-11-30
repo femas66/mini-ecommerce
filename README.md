@@ -12,6 +12,7 @@ Backend e-commerce berbasis arsitektur microservices yang terdiri dari `auth-ser
 - **Message Broker**: Apache Kafka (KRaft mode) untuk komunikasi asinkron antar-service
 - **Kontrak & Validasi**: Protocol Buffers / gRPC, `go-playground/validator/v10`, JWT (`golang-jwt/jwt/v5`)
 - **Logger & Konfigurasi**: Logrus, Viper
+- **Observability**: Prometheus (`client_golang`) dan Grafana
 - **Container & Orkestrasi**: Docker, Kubernetes (Kustomize), Nginx API Gateway, OrbStack
 
 ---
@@ -54,6 +55,15 @@ flowchart TB
     OrderWorker --> DBOrder
     ProdWorker --> DBProd
     NotifWorker --> DBNotif
+
+    Prometheus["Prometheus (:9090)"] -->|"/metrics"| Auth
+    Prometheus -->|"/metrics"| Product
+    Prometheus -->|"/metrics"| Order
+    Prometheus -->|"/metrics"| Notif
+    Prometheus -->|":9100/metrics"| OrderWorker
+    Prometheus -->|":9100/metrics"| ProdWorker
+    Prometheus -->|":9100/metrics"| NotifWorker
+    Grafana["Grafana (:3000)"] -->|"Query PromQL"| Prometheus
 ```
 
 ### Alur Utama Order, Simulasi Pembayaran, Notifikasi, dan Ulasan
@@ -107,7 +117,12 @@ sequenceDiagram
    - Menyediakan endpoint inbox notifikasi user (`list`, `unread-count` dengan cache Redis, `mark as read`, `delete`) dan pengiriman notifikasi manual oleh admin.
 
 5. **pkg** (`github.com/femas66/mini-ecommerce/pkg`)
-   - Modul bersama berisi logger, response helper, JWT manager, middleware auth/role, validator, image upload validator, dan definisi `.proto`.
+   - Modul bersama berisi logger, response helper, JWT manager, middleware auth/role, Prometheus metrics middleware, validator, image upload validator, dan definisi `.proto`.
+
+6. **Observability (Prometheus dan Grafana)**
+   - Setiap service API (`auth-service`, `product-service`, `order-service`, `notification-service`) menyediakan endpoint `/metrics` yang mencatat `http_requests_total`, `http_request_duration_seconds`, `http_requests_in_flight`, dan metrik runtime Go.
+   - Setiap worker (`*-worker`) menyediakan endpoint `/metrics` pada port `9100`.
+   - Prometheus men-scrape seluruh API dan worker secara otomatis, lalu Grafana menampilkan datanya pada dashboard bawaan `Mini E-Commerce Overview`.
 
 ---
 
@@ -149,13 +164,34 @@ sequenceDiagram
    make k8s-down
    ```
 
-### B. Menjalankan Unit & Integration Test
+### B. Mengakses Prometheus dan Grafana
+
+Setelah menjalankan `make k8s-up` dan seluruh pod berstatus `Ready`, Prometheus dan Grafana langsung dapat diakses melalui domain internal OrbStack (atau `EXTERNAL-IP` dari `kubectl -n mini-ecommerce get svc`):
+
+- **Grafana**
+  - URL OrbStack: `http://grafana.mini-ecommerce.svc.cluster.local:3000`
+  - Alternatif port-forward:
+    ```bash
+    kubectl -n mini-ecommerce port-forward svc/grafana 3000:3000
+    ```
+  - Login default: username `admin`, password `admin`
+  - Buka menu **Dashboards** -> **Mini E-Commerce** -> **Mini E-Commerce Overview** untuk melihat grafik request rate, error rate (4xx/5xx), latensi p95, request in-flight, goroutine, dan heap memory.
+
+- **Prometheus**
+  - URL OrbStack: `http://prometheus.mini-ecommerce.svc.cluster.local:9090`
+  - Alternatif port-forward:
+    ```bash
+    kubectl -n mini-ecommerce port-forward svc/prometheus 9090:9090
+    ```
+  - Buka menu **Status** -> **Targets** untuk memastikan seluruh service dan worker berstatus `UP`.
+
+### C. Menjalankan Unit & Integration Test
 Untuk menjalankan seluruh test Go di semua modul (`pkg`, `auth-service`, `product-service`, `order-service`, `notification-service`):
 ```bash
 make test
 ```
 
-### C. Menjalankan Service Secara Lokal (Tanpa Kubernetes)
+### D. Menjalankan Service Secara Lokal (Tanpa Kubernetes)
 Pastikan PostgreSQL, Redis, dan (opsional) Kafka sudah berjalan, lalu masuk ke folder masing-masing service:
 ```bash
 cd auth-service

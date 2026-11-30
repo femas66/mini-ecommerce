@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/femas66/mini-ecommerce/pkg/logger"
+	"github.com/femas66/mini-ecommerce/pkg/metrics"
 	"github.com/femas66/mini-ecommerce/pkg/validator"
 	"github.com/femas66/notification-service/internal/config"
 	"github.com/femas66/notification-service/internal/delivery/messaging"
@@ -90,6 +91,7 @@ func main() {
 	})
 
 	ctx, cancel := context.WithCancel(context.Background())
+	metrics.StartWorkerServer(ctx, ":9100", log)
 
 	var wg sync.WaitGroup
 	wg.Add(2)

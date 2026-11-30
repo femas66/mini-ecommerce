@@ -16,3 +16,5 @@ resources:
   - services/order-service.yaml
   - services/notification-service.yaml
   - services/api-gateway.yaml
+  - observability/prometheus.yaml
+  - observability/grafana.yaml

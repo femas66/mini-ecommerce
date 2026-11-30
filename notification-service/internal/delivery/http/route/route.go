@@ -2,6 +2,7 @@ package route
 
 import (
 	"github.com/femas66/mini-ecommerce/pkg/jwt"
+	"github.com/femas66/mini-ecommerce/pkg/metrics"
 	"github.com/femas66/mini-ecommerce/pkg/middleware"
 	httpdelivery "github.com/femas66/notification-service/internal/delivery/http"
 	"github.com/gofiber/fiber/v2"
@@ -21,6 +22,7 @@ func Setup(cfg Config) {
 		cfg.App.Get("/healthz", cfg.HealthController.Liveness)
 		cfg.App.Get("/readyz", cfg.HealthController.Readiness)
 	}
+	cfg.App.Get("/metrics", metrics.Handler())
 
 	authMW := middleware.AuthRequired(cfg.JWTManager)
 	adminMW := middleware.RequireRoles(jwt.RoleAdmin)

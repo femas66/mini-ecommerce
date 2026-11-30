@@ -2,6 +2,7 @@ package route
 
 import (
 	"github.com/femas66/mini-ecommerce/pkg/jwt"
+	"github.com/femas66/mini-ecommerce/pkg/metrics"
 	"github.com/femas66/mini-ecommerce/pkg/middleware"
 	httpdelivery "github.com/femas66/product-service/internal/delivery/http"
 	"github.com/femas66/product-service/internal/gateway/storage"
@@ -24,6 +25,7 @@ func Setup(cfg Config) {
 		cfg.App.Get("/healthz", cfg.HealthController.Liveness)
 		cfg.App.Get("/readyz", cfg.HealthController.Readiness)
 	}
+	cfg.App.Get("/metrics", metrics.Handler())
 
 	if cfg.ImageStorage != nil {
 		cfg.App.Use(cfg.ImageStorage.PublicPrefix(), func(c *fiber.Ctx) error {
