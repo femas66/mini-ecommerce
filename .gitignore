@@ -1,0 +1,14 @@
+# Local agent instructions & skills
+AGENTS.md
+.agents/
+
+# Environment & secrets
+.env
+**/.env
+
+# Build outputs & uploaded assets
+**/bin/
+**/uploads/
+
+# OS files
+.DS_Store

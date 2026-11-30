@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package order.v1;
+
+option go_package = "github.com/femas66/mini-ecommerce/pkg/proto/order/v1;orderv1";
+
+import "google/protobuf/timestamp.proto";
+
+// OrderService exposes internal gRPC endpoints for order and purchase verification.
+service OrderService {
+  rpc HasUserPurchasedProduct(HasUserPurchasedProductRequest) returns (HasUserPurchasedProductResponse);
+}
+
+message HasUserPurchasedProductRequest {
+  string user_id = 1;
+  string product_id = 2;
+}
+
+message HasUserPurchasedProductResponse {
+  bool purchased = 1;
+  string order_id = 2;
+  google.protobuf.Timestamp purchased_at = 3;
+}

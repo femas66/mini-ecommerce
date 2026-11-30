@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package product.v1;
+
+option go_package = "github.com/femas66/mini-ecommerce/pkg/proto/product/v1;productv1";
+
+import "google/protobuf/timestamp.proto";
+
+// ProductService exposes internal gRPC endpoints for product lookups by other microservices.
+service ProductService {
+  rpc GetProductByID(GetProductByIDRequest) returns (GetProductByIDResponse);
+  rpc GetProductsByIDs(GetProductsByIDsRequest) returns (GetProductsByIDsResponse);
+}
+
+message GetProductByIDRequest {
+  string product_id = 1;
+}
+
+message GetProductByIDResponse {
+  string id = 1;
+  string seller_id = 2;
+  string name = 3;
+  string description = 4;
+  int64 price = 5;
+  string image_url = 6;
+  double average_rating = 7;
+  int64 review_count = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message GetProductsByIDsRequest {
+  repeated string product_ids = 1;
+}
+
+message GetProductsByIDsResponse {
+  repeated GetProductByIDResponse products = 1;
+}

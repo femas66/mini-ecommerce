@@ -1,0 +1,130 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: product-uploads-pvc
+  namespace: mini-ecommerce
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-service
+  namespace: mini-ecommerce
+spec:
+  selector:
+    app: product-service
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-service
+  namespace: mini-ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: product-service
+  template:
+    metadata:
+      labels:
+        app: product-service
+    spec:
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: product-service
+          image: mini-ecommerce/product-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: common-config
+            - secretRef:
+                name: common-secret
+          env:
+            - name: APP_NAME
+              value: product-service
+            - name: HTTP_PORT
+              value: "8082"
+            - name: DB_HOST
+              value: postgres-product
+            - name: DB_NAME
+              value: product_db
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8082
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8082
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: product-uploads-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-worker
+  namespace: mini-ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: product-worker
+  template:
+    metadata:
+      labels:
+        app: product-worker
+    spec:
+      containers:
+        - name: product-worker
+          image: mini-ecommerce/product-service:local
+          imagePullPolicy: IfNotPresent
+          command: ["/app/worker"]
+          envFrom:
+            - configMapRef:
+                name: common-config
+            - secretRef:
+                name: common-secret
+          env:
+            - name: APP_NAME
+              value: product-service
+            - name: DB_HOST
+              value: postgres-product
+            - name: DB_NAME
+              value: product_db
+            - name: KAFKA_CONSUMER_GROUP
+              value: product-service-worker
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
